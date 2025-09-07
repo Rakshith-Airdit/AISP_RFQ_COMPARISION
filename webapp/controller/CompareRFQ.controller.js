@@ -4,8 +4,11 @@ sap.ui.define([
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
     "sap/m/MessageToast",
-    "sap/m/MessageBox"
-], function (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBox) {
+    "sap/m/MessageBox",
+    "sap/m/Text",
+    "sap/m/Column",
+    "sap/m/ObjectNumber",
+], function (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, Text, Column, ObjectNumber) {
     "use strict";
 
     return Controller.extend("com.pricecompare.pricecomparision.controller.CompareRFQ", {
@@ -19,22 +22,21 @@ sap.ui.define([
 
             // Initialize models
             this._initializeModels();
-
-            // Set up additional data models including process flow
-            this._setupData();
         },
 
         _initializeModels: function () {
             this._setModel("oHeaderModel", { results: [] });
             this._setModel("oItemsModel", { results: [] });
-            // this._setModel("oSupplierModel", { results: [] });
+            this._setModel("oChartModel", { chartData: [], supplierDetails: [] });
             this._setModel("oCountdownModel", { days: "--", hours: "--", mins: "--", secs: "--" });
             this._setModel("oProcessFlowModel", {}); // Model for process flow
+            this._setModel("oTableDataModel", { quotations: [], materials: [] });
         },
 
         /* === DATA LOADING === */
         _loadData: async function (rfqNum) {
             const oHeaderModel = this.getView().getModel("oHeaderModel");
+            const oItemsModel = this.getView().getModel("oItemsModel");
 
             let aFilters = [
                 new Filter("RfqNumber", FilterOperator.EQ, rfqNum),
@@ -45,11 +47,19 @@ sap.ui.define([
                 this._loadEntity("/RFQItems", aFilters, "oItemsModel"),
             ]);
 
-            const oHeaderData = oHeaderModel.getProperty("/results")[0]; // Assuming single header result
+            // Load chart data separately to transform it
+            await this._loadChartData(aFilters);
+
+            const oHeaderData = oHeaderModel.getProperty("/results")[0];
+            const oItemsData = oItemsModel.getProperty("/results");
 
             if (oHeaderData) {
                 this._startCountdown(oHeaderData.EventEndDate);
                 this._setupProcessFlowData(oHeaderData); // Set up process flow data
+            }
+
+            if (oItemsData && oItemsData.length > 0) {
+                this._transformAndLoadTableData();
             }
         },
 
@@ -91,42 +101,262 @@ sap.ui.define([
             }
         },
 
-        _showError: function (sMessage = "Something went wrong, Please Try Again After Sometime", oOptions = {}) {
-            const { title = "Error", actions = [MessageBox.Action.OK], onClose } = oOptions;
-            MessageBox.error(sMessage, { title, actions, onClose });
+        /* === CHART DATA === */
+        _loadChartData: function (aFilters) {
+            const oODataModel = this.getOwnerComponent().getModel();
+            const oChartModel = this.getView().getModel("oChartModel");
+
+            return new Promise((resolve, reject) => {
+                oODataModel.read("/SupplierStatusDistribution", {
+                    filters: aFilters,
+                    success: (oData) => {
+                        if (oData.results && oData.results[0]) {
+                            const oStatusData = oData.results[0];
+
+                            // Transform data for chart visualization
+                            const aChartData = this._transformStatusDataForChart(oStatusData);
+
+                            // Update both chartData and supplierDetails
+                            oChartModel.setProperty("/chartData", aChartData);
+                            oChartModel.setProperty("/supplierDetails", oStatusData.SupplierDetails || []);
+                        } else {
+                            // Set empty arrays if no data
+                            oChartModel.setProperty("/chartData", []);
+                            oChartModel.setProperty("/supplierDetails", []);
+                        }
+                        resolve();
+                    },
+                    error: (oError) => {
+                        console.error("Error loading chart data:", oError);
+                        reject(oError);
+                    }
+                });
+            });
         },
 
-        _setupData: function () {
-            // Create a separate JSON model for application data
-            var oChartData = {
-                pieData: [
-                    { type: "Accepted & Participated", count: 4 },
-                    { type: "Rejected", count: 1 },
-                    { type: "Not Responded Yet", count: 2 },
-                    { type: "Accepted but not participated", count: 0 }
-                ],
-                quotations: [
-                    { questionNo: "600001", supplier: "Supplier-Q1", quotationValue: "INR 1,728.00", q1: "INR 350.00", q2: "INR 248.00", q3: "INR 200.00", q4: "INR 330.00", q5: "INR 310.00", q6: "INR 310.00", isLowest: true },
-                    { questionNo: "600002", supplier: "Supplier-Q2", quotationValue: "INR 2,328.00", q1: "INR 820.00", q2: "INR 312.00", q3: "INR 399.00", q4: "INR 520.00", q5: "INR 289.00", q6: "INR 289.00" },
-                    { questionNo: "600003", supplier: "Supplier-Q3", quotationValue: "INR 2,530.00", q1: "INR 470.00", q2: "INR 460.00", q3: "INR 230.00", q4: "INR 470.00", q5: "INR 455.00", q6: "INR 455.00" },
-                    { questionNo: "600004", supplier: "Supplier-Q4", quotationValue: "INR 2,709.00", q1: "INR 450.00", q2: "INR 481.00", q3: "INR 448.00", q4: "INR 471.00", q5: "INR 454.00", q6: "INR 454.00" },
-                    { questionNo: "600006", supplier: "Supplier-Q5", quotationValue: "INR 2,700.00", q1: "INR 472.00", q2: "INR 462.00", q3: "INR 448.00", q4: "INR 472.00", q5: "INR 453.00", q6: "INR 453.00" },
-                    { questionNo: "600008", supplier: "Supplier-Q6", quotationValue: "INR 2,760.00", q1: "INR 473.00", q2: "INR 463.00", q3: "INR 447.00", q4: "INR 473.00", q5: "INR 482.00", q6: "INR 482.00" },
-                    { questionNo: "600009", supplier: "Supplier-Q7", quotationValue: "INR 2,798.00", q1: "INR 474.00", q2: "INR 464.00", q3: "INR 446.00", q4: "INR 474.00", q5: "INR 487.00", q6: "INR 487.00", isHighest: true }
-                ],
-                eventDetails: {
-                    startDate: "25-07-2025, 6:30PM",
-                    endDate: "25-07-2025, 7:30PM",
-                    targetValue: "INR 2,500.00",
-                    duration: { days: "2 Days", hours: "10 Hrs", minutes: "43 Mins", seconds: "32 Sec" }
+        _transformStatusDataForChart: function (oStatusData) {
+            // Transform the status counts into chart-friendly format
+            return [
+                {
+                    type: "Submitted",
+                    count: oStatusData.SubmittedCount || 0,
+                    color: "#4CAF50" // Green for submitted
+                },
+                {
+                    type: "Accepted",
+                    count: oStatusData.AcceptedCount || 0,
+                    color: "#2196F3" // Blue for accepted
+                },
+                {
+                    type: "Not Accepted",
+                    count: oStatusData.NotAcceptedCount || 0,
+                    color: "#FF9800" // Orange for not accepted
+                },
+                {
+                    type: "Rejected",
+                    count: oStatusData.RejectedCount || 0,
+                    color: "#F44336" // Red for rejected
+                },
+                {
+                    type: "Pending",
+                    count: this._calculatePendingCount(oStatusData),
+                    color: "#9E9E9E" // Grey for pending
                 }
-            };
-
-            // Create and set a separate JSON model
-            var oChartModel = new JSONModel(oChartData);
-            this.getView().setModel(oChartModel, "oChartModel");
+            ];
         },
 
+        _calculatePendingCount: function (oStatusData) {
+            // Calculate pending count based on total suppliers minus other statuses
+            const totalSuppliers = oStatusData.SupplierDetails ? oStatusData.SupplierDetails.length : 0;
+            const accountedSuppliers = (oStatusData.SubmittedCount || 0) +
+                (oStatusData.AcceptedCount || 0) +
+                (oStatusData.NotAcceptedCount || 0) +
+                (oStatusData.RejectedCount || 0);
+
+            return Math.max(0, totalSuppliers - accountedSuppliers);
+        },
+
+        /* === TABLE DATA === */
+        _transformAndLoadTableData: function () {
+            const oItemsModel = this.getView().getModel("oItemsModel");
+            const oTableDataModel = this.getView().getModel("oTableDataModel");
+            const aItems = oItemsModel.getProperty("/results") || oItemsModel.getProperty("/value");
+
+            if (!aItems || aItems.length === 0) {
+                oTableDataModel.setProperty("/quotations", []);
+                return;
+            }
+
+            // 1) Unique materials (for dynamic columns)
+            const aMaterials = aItems.reduce((acc, item) => {
+                if (!acc.find(m => m.MaterialDesc === item.MaterialDesc)) {
+                    acc.push({ MaterialDesc: item.MaterialDesc, MaterialNo: item.MaterialNo });
+                }
+                return acc;
+            }, []);
+
+            // 2) Group by bidder; collect prices AND scores
+            const oGrouped = aItems.reduce((acc, item) => {
+                const { Bidder, SupplierQuotation, QuotationValue, MaterialDesc, Netpr, Currency, TOTAL_SCORE } = item;
+
+                if (!acc[Bidder]) {
+                    acc[Bidder] = {
+                        quotationNo: SupplierQuotation,
+                        supplier: Bidder,              // or "Supplier " + Bidder
+                        quotationValue: Number(QuotationValue) || 0,
+                        currency: Currency || "INR",
+                        materialPrices: {},
+                        materialScores: {},
+                        _scoreSum: 0,
+                        _scoreCnt: 0
+                    };
+                }
+
+                const sSafeKey = (MaterialDesc || "").replace(/[^a-zA-Z0-9]+/g, "_");
+                acc[Bidder].materialPrices[sSafeKey] = Netpr;
+                acc[Bidder].materialScores[sSafeKey] = TOTAL_SCORE;
+
+                const sc = Number(TOTAL_SCORE);
+                if (!Number.isNaN(sc)) {
+                    acc[Bidder]._scoreSum += sc;
+                    acc[Bidder]._scoreCnt += 1;
+                }
+                return acc;
+            }, {});
+
+            // 3) Finalize rows; compute aggregate TOTAL_SCORE as average across items
+            const aQuotations = Object.values(oGrouped).map(q => {
+                const avg = q._scoreCnt ? (q._scoreSum / q._scoreCnt) : 0;
+                q.TOTAL_SCORE = avg; // keep the name you sort on
+                delete q._scoreSum; delete q._scoreCnt;
+                return q;
+            });
+
+            oTableDataModel.setProperty("/quotations", aQuotations);
+            oTableDataModel.setProperty("/totalCount", aQuotations.length);
+
+            const minPrice = aQuotations.reduce((min, q) => Math.min(min, Number(q.quotationValue) || Infinity), Infinity);
+            const maxScore = aQuotations.reduce((max, q) => Math.max(max, Number(q.TOTAL_SCORE) || 0), 0);
+            oTableDataModel.setProperty("/minQuotationValue", minPrice);
+            oTableDataModel.setProperty("/maxTotalScore", maxScore);
+
+            // remember materials + default mode
+            this._aMaterials = aMaterials;
+            this._rankingMode = this._rankingMode || "price";
+
+            // 4) Build table for current mode
+            this._buildTableStructure(this._aMaterials, this._rankingMode);
+        },
+
+        _buildTableStructure: function (aMaterials, sMode /* "price" | "score" */) {
+            const oTable = this.byId("quotationTable");
+            const oModel = this.getView().getModel("oTableDataModel");
+
+            oTable.destroyColumns();
+            oTable.destroyItems();
+
+            // Row highlight: min price OR max score
+            const oTemplate = new sap.m.ColumnListItem({
+                highlight: {
+                    parts: [
+                        { path: "oTableDataModel>quotationValue" },
+                        { path: "oTableDataModel>TOTAL_SCORE" }
+                    ],
+                    formatter: (price, score) => {
+                        if (sMode === "score") {
+                            const max = Number(oModel.getProperty("/maxTotalScore")) || 0;
+                            return Number(score) === max ? sap.ui.core.ValueState.Success : sap.ui.core.ValueState.None;
+                        } else {
+                            const min = Number(oModel.getProperty("/minQuotationValue")) || Infinity;
+                            return Number(price) === min ? sap.ui.core.ValueState.Success : sap.ui.core.ValueState.None;
+                        }
+                    }
+                }
+            });
+
+            // Static columns
+            oTable.addColumn(new sap.m.Column({ header: new sap.m.Text({ text: "Quotation No" }) }));
+            oTemplate.addCell(new sap.m.Text({ text: "{oTableDataModel>quotationNo}" }));
+
+            oTable.addColumn(new sap.m.Column({ header: new sap.m.Text({ text: "Supplier" }) }));
+            oTemplate.addCell(new sap.m.Text({ text: "{oTableDataModel>supplier}" }));
+
+            // Mode-specific static column
+            if (sMode === "price") {
+                oTable.addColumn(new sap.m.Column({ header: new sap.m.Text({ text: "Quotation Value" }), hAlign: "End" }));
+                oTemplate.addCell(new sap.m.ObjectNumber({
+                    number: "{oTableDataModel>quotationValue}",
+                    unit: "{oTableDataModel>currency}"
+                }));
+            } else { // score
+                oTable.addColumn(new sap.m.Column({ header: new sap.m.Text({ text: "Total Score" }), hAlign: "End" }));
+                oTemplate.addCell(new sap.m.ObjectNumber({
+                    number: {
+                        path: "oTableDataModel>TOTAL_SCORE",
+                        formatter: v => (v == null ? "-" : v)
+                    },
+                    unit: "pts"
+                }));
+            }
+
+            // Dynamic material columns
+            aMaterials.forEach(material => {
+                const full = material.MaterialDesc || "";
+                const short = full.length > 15 ? full.substring(0, 15) + "..." : full;
+                const key = full.replace(/[^a-zA-Z0-9]+/g, "_");
+
+                oTable.addColumn(new sap.m.Column({
+                    width: "12%",
+                    hAlign: "End",
+                    header: new sap.m.Text({ text: `${short} (${sMode === "score" ? "Score" : "Price"})`, tooltip: full })
+                }));
+
+                if (sMode === "score") {
+                    // show per-material score
+                    oTemplate.addCell(new sap.m.ObjectNumber({
+                        number: {
+                            path: "oTableDataModel>materialScores/" + key,
+                            formatter: v => (v == null ? "-" : v)
+                        },
+                        unit: "pts"
+                    }));
+                } else {
+                    // show per-material price
+                    oTemplate.addCell(new sap.m.ObjectNumber({
+                        number: {
+                            path: "oTableDataModel>materialPrices/" + key,
+                            formatter: v => (v == null ? "-" : v)
+                        },
+                        unit: "{oTableDataModel>currency}"
+                    }));
+                }
+            });
+
+            // Bind rows
+            oTable.bindAggregation("items", {
+                path: "oTableDataModel>/quotations",
+                template: oTemplate
+            });
+        },
+
+        onRankingChange: function (oEvent) {
+            const key = oEvent.getSource().getSelectedKey(); // "price" | "score"
+            const table = this.byId("quotationTable");
+            this._rankingMode = (key === "score") ? "score" : "price";
+
+            // Rebuild columns/cells for the mode
+            this._buildTableStructure(this._aMaterials, this._rankingMode);
+
+            // Apply sort for the mode
+            const sortPath = (this._rankingMode === "score") ? "TOTAL_SCORE" : "quotationValue";
+            const desc = (this._rankingMode === "score"); // score: highest first
+            const binding = table.getBinding("items");
+            if (binding) {
+                binding.sort(new sap.ui.model.Sorter(sortPath, desc));
+            }
+        },
+
+        /* === PROCESS FLOW DATA === */
         _setupProcessFlowData: function () {
             var oProcessFlowModel = this.getView().getModel("oProcessFlowModel");
 
@@ -270,7 +500,7 @@ sap.ui.define([
             };
 
             oProcessFlowModel.setData(oProcessFlowData);
-            this.getView().byId("processflow1").setZoomLevel("One")
+            this.getView().byId("processflow1").setZoomLevel("Two")
         },
 
         /* === COUNTDOWN TIMER === */
@@ -301,13 +531,6 @@ sap.ui.define([
             });
         },
 
-        handleLinkPress: function () {
-            this.oRouter.navTo("RouteRFQPriceList");
-        },
-
-        _navigateToList: function () {
-            this.oRouter.navTo("RouteRFQPriceList");
-        },
 
         onRFQAward: function () {
             var oUIState = this.getView().getModel("uiState");
@@ -320,31 +543,74 @@ sap.ui.define([
             }
         },
 
-        onAfterRendering: function () {
-            this._customizeChart();
-        },
+        // onAfterRendering: function () {
+        //     this._customizeChart();
+        // },
 
-        _customizeChart: function () {
-            var oVizFrame = this.getView().byId("idPieChart");
-            if (oVizFrame) {
-                oVizFrame.setVizProperties({
-                    plotArea: {
-                        colorPalette: ["#5CB85C", "#D9534F", "#F0AD4E", "#5BC0DE"]
-                    },
-                    title: { visible: false },
-                    legend: { position: "bottom" }
-                });
-            }
-        },
-
-        _setBusy: function (bBusy) {
-            this.getView().setBusy(bBusy);
-        },
+        // _customizeChart: function () {
+        //     var oVizFrame = this.getView().byId("idVizFrame");
+        //     if (oVizFrame) {
+        //         oVizFrame.setVizProperties({
+        //             plotArea: {
+        //                 colorPalette: ["#5CB85C", "#D9534F", "#F0AD4E", "#5BC0DE"]
+        //             },
+        //             title: { visible: false },
+        //             legend: { position: "bottom" }
+        //         });
+        //     }
+        // },
 
         onNodePress: function (oEvent) {
             var oNode = oEvent.getParameter("node");
             var sNodeId = oNode.getNodeId();
             MessageToast.show("Node pressed: " + sNodeId);
-        }
+        },
+
+        /* === FORMATTERS === */
+
+        formatDate: function (date) {
+            if (!date) return "";
+
+            var oDate = new Date(date);
+            return sap.ui.core.format.DateFormat.getDateInstance({
+                pattern: "yyyy-MM-dd"
+            }).format(oDate);
+        },
+
+        // Add this formatter for status colors
+        formatStatusState: function (sStatus) {
+            switch (sStatus) {
+                case "Submitted": return "Success";
+                case "Accepted": return "Information";
+                case "Not_Accepted": return "Warning";
+                case "Rejected": return "Error";
+                case "Pending": return "None";
+                default: return "None";
+            }
+        },
+
+        _formatPrice: function (value) {
+            if (!value) return "";
+            return parseFloat(value).toFixed(2);
+        },
+
+        /* === HELPER FUNCTIONS === */
+        _setBusy: function (bBusy) {
+            this.getView().setBusy(bBusy);
+        },
+
+        _showError: function (sMessage = "Something went wrong, Please Try Again After Sometime", oOptions = {}) {
+            const { title = "Error", actions = [MessageBox.Action.OK], onClose } = oOptions;
+            MessageBox.error(sMessage, { title, actions, onClose });
+        },
+
+        handleLinkPress: function () {
+            this.oRouter.navTo("RouteRFQPriceList");
+        },
+
+        _navigateToList: function () {
+            this.oRouter.navTo("RouteRFQPriceList");
+        },
+
     });
 });

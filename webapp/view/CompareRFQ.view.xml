@@ -14,6 +14,7 @@
     xmlns:data="sap.viz.ui5.data"
     xmlns:feeds="sap.viz.ui5.controls.common.feeds"
     xmlns:card="sap.f"
+    xmlns:suite="sap.suite.ui.commons"
     xmlns:pf="sap.suite.ui.commons"
 >
     <Page
@@ -48,7 +49,7 @@
                         </o:breadcrumbs>
                         <o:expandedHeading>
                             <Title
-                                text="RFO NO-100000234 Process Flow"
+                                text="RFO NO- {oHeaderModel>/results/0/RfqNumber}"
                                 wrapping="true"
                             />
                         </o:expandedHeading>
@@ -65,7 +66,7 @@
                                 />
                                 <VBox wrap="Wrap">
                                     <Title
-                                        text="RFO NO-100000234"
+                                        text="RFO NO- {oHeaderModel>/results/0/RfqNumber}"
                                         wrapping="true"
                                     />
                                 </VBox>
@@ -80,140 +81,460 @@
                             <o:ObjectPageSubSection>
                                 <o:blocks>
                                     <VBox width="100%">
-  <layout:Grid defaultSpan="L6 M6 S12" hSpacing="1" vSpacing="1">
+                                        <layout:Grid
+                                            defaultSpan="L6 M6 S12"
+                                            hSpacing="1"
+                                            vSpacing="1"
+                                        >
+                                            <!-- Event Details (same height as chart) -->
+                                            <card:Card
+                                                width="100%"
+                                                height="22rem"
+                                                class="sapUiSmallMargin"
+                                            >
+                                                <card:header>
+                                                    <cards:Header
+                                                        title="Event Details"
+                                                    />
+                                                </card:header>
+                                                <card:content>
+                                                    <VBox
+                                                        width="100%"
+                                                        height="100%"
+                                                        justifyContent="SpaceAround"
+                                                        alignItems="Start"
+                                                        class="sapUiSmallMarginBeginEnd"
+                                                    >
+                                                        <VBox
+                                                            width="100%"
+                                                            class="sapUiTinyMarginTop"
+                                                        >
+                                                            <HBox
+                                                                alignItems="Center"
+                                                                class="sapUiSmallMarginTopBottom"
+                                                            >
+                                                                <Label
+                                                                    text="Event Start Date: "
+                                                                    width="10rem"
+                                                                    design="Bold"
+                                                                />
+                                                                <Text
+                                                                    text="{path: 'oHeaderModel>/results/0/EventStartDate', formatter: '.formatDate'}"
+                                                                />
+                                                            </HBox>
+                                                            <HBox
+                                                                alignItems="Center"
+                                                                class="sapUiTinyMarginTopBottom"
+                                                            >
+                                                                <Label
+                                                                    text="Event End Date: "
+                                                                    width="10rem"
+                                                                    design="Bold"
+                                                                />
+                                                                <Text
+                                                                    text="{path: 'oHeaderModel>/results/0/EventEndDate', formatter: '.formatDate'}"
+                                                                />
+                                                            </HBox>
+                                                            <HBox
+                                                                alignItems="Center"
+                                                                class="sapUiTinyMarginTopBottom"
+                                                            >
+                                                                <Label
+                                                                    text="Target Value: "
+                                                                    width="10rem"
+                                                                    design="Bold"
+                                                                />
+                                                                <!-- <Text text="INR 2,50,00"/> -->
+                                                                <ObjectNumber
+                                                                    number="{oHeaderModel>/results/0/TargetValue}"
+                                                                    unit="INR"
+                                                                    state="Success"
+                                                                />
+                                                            </HBox>
+                                                            <HBox
+                                                                alignItems="Center"
+                                                                class="sapUiTinyMarginTopBottom"
+                                                            >
+                                                                <Label
+                                                                    text="Event Duration: "
+                                                                    width="10rem"
+                                                                    design="Bold"
+                                                                />
+                                                                <ObjectStatus
+                                                                    text="Open"
+                                                                    state="Success"
+                                                                />
+                                                            </HBox>
+                                                        </VBox>
 
-<!-- Event Details (same height as chart) -->
-<card:Card width="100%" height="22rem" class="sapUiSmallMargin">
-    <card:header>
-        <cards:Header title="Event Details"/>
-    </card:header>
-    <card:content>
-        <VBox width="100%" height="100%" justifyContent="SpaceAround" alignItems="Start" class="sapUiSmallMarginBeginEnd">
-            <VBox width="100%" class="sapUiTinyMarginTop">
-                <HBox alignItems="Center" class="sapUiSmallMarginTopBottom">
-                    <Label text="Event Start Date: " width="10rem" design="Bold"/>
-                    <Text text="{oHeaderModel>/results/0/EventStartDate}" />
-                </HBox>
-                <HBox alignItems="Center" class="sapUiTinyMarginTopBottom">
-                    <Label text="Event End Date: " width="10rem" design="Bold"/>
-                    <Text text="{oHeaderModel>/results/0/EventEndDate}"/>
-                </HBox>
-                <HBox alignItems="Center" class="sapUiTinyMarginTopBottom">
-                    <Label text="Target Value: " width="10rem" design="Bold"/>
-                    <Text text="INR 2,50,00"/>
-                </HBox>
-                <HBox alignItems="Center" class="sapUiTinyMarginTopBottom">
-                    <Label text="Event Duration: " width="10rem" design="Bold"/>
-                    <ObjectStatus text="Open" state="Success"/>
-                </HBox>
-            </VBox>
+                                                        <HBox
+                                                            width="100%"
+                                                            alignItems="Center"
+                                                            justifyContent="Center"
+                                                        >
+                                                            <VBox
+                                                                class="sapUiCountdownHighlight sapUiTinyMarginEnd"
+                                                                alignItems="Center"
+                                                            >
+                                                                <Text
+                                                                    text="{oCountdownModel>/days}"
+                                                                    class="countdownNumber"
+                                                                />
+                                                                <Text
+                                                                    text="Days"
+                                                                    class="countdownUnit"
+                                                                />
+                                                            </VBox>
+                                                            <VBox
+                                                                class="sapUiCountdownHighlight sapUiTinyMarginEnd"
+                                                                alignItems="Center"
+                                                            >
+                                                                <Text
+                                                                    text="{oCountdownModel>/hours}"
+                                                                    class="countdownNumber"
+                                                                />
+                                                                <Text
+                                                                    text="Hrs"
+                                                                    class="countdownUnit"
+                                                                />
+                                                            </VBox>
+                                                            <VBox
+                                                                class="sapUiCountdownHighlight sapUiTinyMarginEnd"
+                                                                alignItems="Center"
+                                                            >
+                                                                <Text
+                                                                    text="{oCountdownModel>/mins}"
+                                                                    class="countdownNumber"
+                                                                />
+                                                                <Text
+                                                                    text="Mins"
+                                                                    class="countdownUnit"
+                                                                />
+                                                            </VBox>
+                                                            <VBox
+                                                                class="sapUiCountdownHighlight"
+                                                                alignItems="Center"
+                                                            >
+                                                                <Text
+                                                                    text="{oCountdownModel>/secs}"
+                                                                    class="countdownNumber"
+                                                                />
+                                                                <Text
+                                                                    text="Secs"
+                                                                    class="countdownUnit"
+                                                                />
+                                                            </VBox>
+                                                        </HBox>
+                                                    </VBox>
+                                                </card:content>
+                                            </card:Card>
 
-            <HBox 
-                width="100%"
-                alignItems="Center"
-                justifyContent="Center">
-                <VBox class="sapUiCountdownHighlight sapUiTinyMarginEnd" alignItems="Center">
-                    <Text text="{oCountdownModel>/days}" class="countdownNumber"/>
-                    <Text text="Days" class="countdownUnit"/>
-                </VBox>
-                <VBox class="sapUiCountdownHighlight sapUiTinyMarginEnd" alignItems="Center">
-                    <Text text="{oCountdownModel>/hours}" class="countdownNumber"/>
-                    <Text text="Hrs" class="countdownUnit"/>
-                </VBox>
-                <VBox class="sapUiCountdownHighlight sapUiTinyMarginEnd" alignItems="Center">
-                    <Text text="{oCountdownModel>/mins}" class="countdownNumber"/>
-                    <Text text="Mins" class="countdownUnit"/>
-                </VBox>
-                <VBox class="sapUiCountdownHighlight" alignItems="Center">
-                    <Text text="{oCountdownModel>/secs}" class="countdownNumber"/>
-                    <Text text="Secs" class="countdownUnit"/>
-                </VBox>
-            </HBox>
-        </VBox>
-    </card:content>
-</card:Card>
-    <!-- Scheme Type Distribution (same fixed height) -->
-    <card:Card width="100%" height="22rem" class="sapUiSmallMargin">
-      <card:header>
-        <cards:Header title="Scheme Type Distribution"/>
-      </card:header>
-      <card:content>
-        <viz:VizFrame
-            id="idDonutChart"
-            vizType="donut"
-            width="100%"
-            height="100%">
-          <viz:dataset>
-            <data:FlattenedDataset data="{oChartModel>/pieData}">
-              <data:dimensions>
-                <data:DimensionDefinition name="Scheme Type" value="{oChartModel>type}"/>
-              </data:dimensions>
-              <data:measures>
-                <data:MeasureDefinition name="Count" value="{oChartModel>count}"/>
-              </data:measures>
-            </data:FlattenedDataset>
-          </viz:dataset>
-          <viz:feeds>
-            <feeds:FeedItem uid="size"  type="Measure"   values="Count"/>
-            <feeds:FeedItem uid="color" type="Dimension" values="Scheme Type"/>
-          </viz:feeds>
-        </viz:VizFrame>
-      </card:content>
-    </card:Card>
+                                            <!-- Scheme Type Distribution (same fixed height) -->
+                                            <card:Card
+                                                width="100%"
+                                                height="22rem"
+                                                class="sapUiSmallMargin"
+                                            >
+                                                <card:content>
+                                                    <suite:ChartContainer
+                                                        class="sapUiResponsiveContentPadding"
+                                                        id="chartContainer"
+                                                        showFullScreen="true"
+                                                        showPersonalization="false"
+                                                        autoAdjustHeight="true"
+                                                        contentChange="attachContentChange"
+                                                        title="Scheme Type Distribution"
+                                                    >
+                                                        <suite:content>
+                                                            <suite:ChartContainerContent
+                                                                icon="sap-icon://line-chart"
+                                                                title="Line Chart"
+                                                            >
+                                                                <suite:content>
+                                                                    <viz:VizFrame
+                                                                        id="idDonutChart"
+                                                                        vizType="donut"
+                                                                        width="100%"
+                                                                        height="100%"
+                                                                        vizProperties="{
+                                                                            'title': {'visible': false},
+                                                                            'plotArea': {'dataLabel': {'visible': true, 'formatString': '0%'}}
+                                                                        }"
+                                                                    >
+                                                                        <!-- 'legendGroup': {'layout': {'position': 'bottom'}}, -->
 
-  </layout:Grid>
+                                                                        <viz:dataset
+                                                                        >
+                                                                            <data:FlattenedDataset
+                                                                                data="{oChartModel>/chartData}"
+                                                                            >
+                                                                                <data:dimensions
+                                                                                >
+                                                                                    <data:DimensionDefinition
+                                                                                        name="Scheme Type"
+                                                                                        value="{oChartModel>type}"
+                                                                                    />
+                                                                                </data:dimensions>
+                                                                                <data:measures
+                                                                                >
+                                                                                    <data:MeasureDefinition
+                                                                                        name="Count"
+                                                                                        value="{oChartModel>count}"
+                                                                                    />
+                                                                                </data:measures>
+                                                                            </data:FlattenedDataset>
+                                                                        </viz:dataset>
+                                                                        <viz:feeds
+                                                                        >
+                                                                            <feeds:FeedItem
+                                                                                uid="size"
+                                                                                type="Measure"
+                                                                                values="Count"
+                                                                            />
+                                                                            <feeds:FeedItem
+                                                                                uid="color"
+                                                                                type="Dimension"
+                                                                                values="Scheme Type"
+                                                                            />
+                                                                        </viz:feeds>
+                                                                    </viz:VizFrame>
+                                                                </suite:content>
+                                                            </suite:ChartContainerContent>
+                                                            <suite:ChartContainerContent
+                                                                icon="sap-icon://table-view"
+                                                                title="Table"
+                                                            >
+                                                                <suite:content>
+                                                                    <Table
+                                                                        items="{oChartModel>/supplierDetails}"
+                                                                        width="100%"
+                                                                    >
+                                                                        <columns
+                                                                        >
+                                                                            <Column
+                                                                                width="100px"
+                                                                            >
+                                                                                <Text
+                                                                                    text="Bidder"
+                                                                                />
+                                                                            </Column>
+                                                                            <Column
+                                                                                minScreenWidth="Tablet"
+                                                                            >
+                                                                                <Text
+                                                                                    text="Vendor Name"
+                                                                                />
+                                                                            </Column>
+                                                                            <!-- hAlign="End" -->
+                                                                            <Column
+                                                                            >
+                                                                                <Text
+                                                                                    text="Vendor Email"
+                                                                                />
+                                                                            </Column>
+                                                                            <Column
+                                                                                width="100px"
+                                                                            >
+                                                                                <Text
+                                                                                    text="Status"
+                                                                                />
+                                                                            </Column>
+                                                                        </columns>
+                                                                        <items>
+                                                                            <ColumnListItem
+                                                                            >
+                                                                                <cells
+                                                                                >
+                                                                                    <Text
+                                                                                        text="{oChartModel>Bidder}"
+                                                                                    />
+                                                                                    <Text
+                                                                                        text="{oChartModel>VendorName}"
+                                                                                    />
+                                                                                    <Text
+                                                                                        text="{oChartModel>VendorEmail}"
+                                                                                    />
+                                                                                    <!-- <ObjectNumber
+                                                                                        number="{ path: 'oChartModel>TotalQuotationValue'}"
+                                                                                        state="{= ${oChartModel>isLowest} ? 'Success' : (${oChartModel>isHighest} ? 'Error' : 'None')}"
+                                                                                        unit="INR"
+                                                                                    /> -->
+                                                                                    <ObjectStatus
+                                                                                        text="{oChartModel>Status}"
+                                                                                        state="Information"
+                                                                                    />
+                                                                                </cells>
+                                                                            </ColumnListItem>
+                                                                        </items>
+                                                                    </Table>
+                                                                </suite:content>
+                                                            </suite:ChartContainerContent>
+                                                        </suite:content>
+                                                    </suite:ChartContainer>
+                                                </card:content>
+                                            </card:Card>
+                                        </layout:Grid>
 
-  <!-- Table card (unchanged, full width) -->
-  <card:Card class="sapUiSmallMarginTop" width="100%">
-    <card:content>
-      <Table
-          id="quotationTable"
-          items="{oChartModel>/quotations}"
-          class="sapUiResponsiveMargin"
-          width="100%"
-          growing="true"
-          growingScrollToLoad="true"
-          mode="SingleSelectLeft">
-        <headerToolbar>
-          <OverflowToolbar>
-            <Title text="All Quotation Request (6)"/>
-            <ToolbarSpacer/>
-            <SearchField width="20%" placeholder="Filter suppliers"/>
-          </OverflowToolbar>
-        </headerToolbar>
-        <columns>
-          <Column width="10%"><Text text="Quotation No"/></Column>
-          <Column width="15%"><Text text="Supplier"/></Column>
-          <Column width="15%"><Text text="Quotation Value"/></Column>
-          <Column width="12%"><Text text="Q1-Steel Rod 20mm"/></Column>
-          <Column width="12%"><Text text="Q2-Copper Rod"/></Column>
-          <Column width="12%"><Text text="Q3-Aluminum Sheet"/></Column>
-          <Column width="12%"><Text text="Q4-PVC Elbow"/></Column>
-          <Column width="12%"><Text text="Q5-Brass Fitting"/></Column>
-          <Column width="12%"><Text text="Q6-Cast Iron Valve"/></Column>
-          <Column width="10%"><Text text="QA"/></Column>
-        </columns>
-        <items>
-          <ColumnListItem>
-            <cells>
-              <Text text="{oChartModel>questionNo}"/>
-              <Text text="{oChartModel>supplier}"/>
-              <Text text="{oChartModel>quotationValue}"/>
-              <Text text="{oChartModel>q1}"/>
-              <Text text="{oChartModel>q2}"/>
-              <Text text="{oChartModel>q3}"/>
-              <Text text="{oChartModel>q4}"/>
-              <Text text="{oChartModel>q5}"/>
-              <Text text="{oChartModel>q6}"/>
-              <ObjectStatus icon="sap-icon://status-in-process" state="Information" tooltip="QA in progress"/>
-            </cells>
-          </ColumnListItem>
-        </items>
-      </Table>
-    </card:content>
-  </card:Card>
-</VBox>
+                                        <!-- Table card (unchanged, full width) -->
+                                        <card:Card
+                                            class="sapUiSmallMarginTop"
+                                            width="100%"
+                                        >
+                                            <card:content>
+                                                <!-- <Table
+                                                    id="quotationTable"
+                                                    items="{oChartModel>/quotations}"
+                                                    class="sapUiResponsiveMargin"
+                                                    width="100%"
+                                                    growing="true"
+                                                    growingScrollToLoad="true"
+                                                    mode="SingleSelectLeft"
+                                                >
+                                                    <headerToolbar>
+                                                        <OverflowToolbar>
+                                                            <Title
+                                                                text="All Quotation Request (6)"
+                                                            />
+                                                            <ToolbarSpacer />
+                                                            <SearchField
+                                                                width="20%"
+                                                                placeholder="Filter suppliers"
+                                                            />
+                                                        </OverflowToolbar>
+                                                    </headerToolbar>
+                                                    <columns>
+                                                        <Column width="10%">
+                                                            <Text
+                                                                text="Quotation No"
+                                                            />
+                                                        </Column>
+                                                        <Column width="15%">
+                                                            <Text
+                                                                text="Supplier"
+                                                            />
+                                                        </Column>
+                                                        <Column width="15%">
+                                                            <Text
+                                                                text="Quotation Value"
+                                                            />
+                                                        </Column>
+                                                        <Column width="12%">
+                                                            <Text
+                                                                text="Q1-Steel Rod 20mm"
+                                                            />
+                                                        </Column>
+                                                        <Column width="12%">
+                                                            <Text
+                                                                text="Q2-Copper Rod"
+                                                            />
+                                                        </Column>
+                                                        <Column width="12%">
+                                                            <Text
+                                                                text="Q3-Aluminum Sheet"
+                                                            />
+                                                        </Column>
+                                                        <Column width="12%">
+                                                            <Text
+                                                                text="Q4-PVC Elbow"
+                                                            />
+                                                        </Column>
+                                                        <Column width="12%">
+                                                            <Text
+                                                                text="Q5-Brass Fitting"
+                                                            />
+                                                        </Column>
+                                                        <Column width="12%">
+                                                            <Text
+                                                                text="Q6-Cast Iron Valve"
+                                                            />
+                                                        </Column>
+                                                        <Column width="10%">
+                                                            <Text text="QA" />
+                                                        </Column>
+                                                    </columns>
+                                                    <items>
+                                                        <ColumnListItem>
+                                                            <cells>
+                                                                <Text
+                                                                    text="{oChartModel>questionNo}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>supplier}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>quotationValue}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>q1}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>q2}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>q3}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>q4}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>q5}"
+                                                                />
+                                                                <Text
+                                                                    text="{oChartModel>q6}"
+                                                                />
+                                                                <ObjectStatus
+                                                                    icon="sap-icon://status-in-process"
+                                                                    state="Information"
+                                                                    tooltip="QA in progress"
+                                                                />
+                                                            </cells>
+                                                        </ColumnListItem>
+                                                    </items>
+                                                </Table> -->
+                                                <Table
+                                                    id="quotationTable"
+                                                    class="sapUiResponsiveMargin"
+                                                    width="100%"
+                                                    growing="true"
+                                                    growingScrollToLoad="true"
+                                                    mode="SingleSelectLeft"
+                                                >
+                                                    <headerToolbar>
+                                                        <OverflowToolbar>
+                                                            <Title
+                                                                text="All Quotation Request ({oTableDataModel>/quotations/length})"
+                                                            />
+                                                            <ToolbarSpacer />
 
+                                                            <Label
+                                                                text="Rank by:"
+                                                            />
+                                                            <Select
+                                                                id="rankingSelect"
+                                                                change=".onRankingChange"
+                                                            >
+                                                                <items>
+                                                                    <core:Item
+                                                                        key="price"
+                                                                        text="Price"
+                                                                    />
+                                                                    <core:Item
+                                                                        key="score"
+                                                                        text="Score"
+                                                                    />
+                                                                </items>
+                                                            </Select>
+                                                            <SearchField
+                                                                width="20%"
+                                                                placeholder="Filter suppliers"
+                                                                liveChange=".onSearch"
+                                                            />
+                                                        </OverflowToolbar>
+                                                    </headerToolbar>
+                                                </Table>
+                                            </card:content>
+                                        </card:Card>
+                                    </VBox>
                                 </o:blocks>
                             </o:ObjectPageSubSection>
                         </o:subSections>
