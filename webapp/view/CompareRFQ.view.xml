@@ -49,10 +49,17 @@
                         </o:breadcrumbs>
                         <o:expandedHeading>
                             <Title
-                                text="RFO NO- {oHeaderModel>/results/0/RfqNumber}"
+                                text="RFQ NO- {oHeaderModel>/results/0/RfqNumber}"
                                 wrapping="true"
                             />
                         </o:expandedHeading>
+                        <o:actions>
+                            <o:ObjectPageHeaderActionButton
+                                text="Negotiation Tool"
+                                hideText="false"
+                                press="openNegotiationTool"
+                            />
+                        </o:actions>
                         <o:snappedHeading>
                             <HBox
                                 wrap="NoWrap"
@@ -66,7 +73,7 @@
                                 />
                                 <VBox wrap="Wrap">
                                     <Title
-                                        text="RFO NO- {oHeaderModel>/results/0/RfqNumber}"
+                                        text="RFQ NO- {oHeaderModel>/results/0/RfqNumber}"
                                         wrapping="true"
                                     />
                                 </VBox>
